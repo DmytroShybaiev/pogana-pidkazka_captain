@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Code Words - Captain Pro iPad</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@900&family=Inter:wght@700;900&display=swap');
+
+        :root {
+            --red: #ff4b2b;
+            --blue: #00d2ff;
+            --neutral: #e0e0e0;
+            --black: #000;
+        }
+
+        /* ПОВНА ЗАБОРОНА СКРОЛУ ТА ВІДСТУПІВ */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        html, body {
+            height: 100vh; width: 100vw;
+            margin: 0; padding: 0;
+            overflow: hidden;
+            background: #0f0f1a;
+            color: white;
+            font-family: 'Inter', sans-serif;
+            display: flex; flex-direction: column;
+        }
+
+        /* ЗАГОЛОВОК: компактний, щоб не жерти місце */
+        header {
+            height: 12vh;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        h1 {
+            font-family: 'Unbounded', sans-serif;
+            font-size: clamp(1.2rem, 4vh, 2rem);
+            text-transform: uppercase;
+            margin: 0;
+            background: linear-gradient(180deg, #fff 0%, #aaa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+        }
+
+        /* ІГРОВЕ ПОЛЕ: займає весь залишок екрана */
+        main {
+            height: 85vh;
+            padding: 0 15px 15px 15px;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            gap: 8px;
+            width: 100%;
+            height: 100%; /* Сітка розтягується рівно по висоті */
+            max-width: 1100px;
+        }
+
+        /* КАРТКА */
+        .card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            text-align: center;
+            padding: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ТЕКСТ: Магічне зменшення */
+        .card span {
+            font-weight: 900;
+            text-transform: uppercase;
+            line-height: 1;
+            width: 100%;
+            /* Розмір шрифту залежить від висоти та ширини екрана одночасно */
+            font-size: clamp(0.6rem, 2.2vh, 1.2rem); 
+            display: block;
+            word-wrap: break-word;
+        }
+
+        /* КОЛЬОРИ */
+        .card.red { background: linear-gradient(145deg, #ff4b2b, #bc1e02) !important; border: none; }
+        .card.blue { background: linear-gradient(145deg, #00d2ff, #0089a7) !important; border: none; color: #000; }
+        .card.neutral { background: #e0e0e0 !important; color: #000; border: none; }
+        .card.black { background: #000 !important; border: 2px solid var(--red) !important; color: var(--red) !important; }
+
+        /* АДМІНКА (прозора у кутку) */
+        .admin-trigger {
+            position: fixed; top: 0; right: 0; width: 50px; height: 50px; z-index: 1000;
+        }
+        .admin-menu {
+            position: fixed; top: 10px; right: 10px; z-index: 1001;
+            display: none; background: rgba(0,0,0,0.9); padding: 10px; border-radius: 10px;
+        }
+        .admin-trigger:hover + .admin-menu, .admin-menu:hover { display: block; }
+        
+        button { background: #333; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="admin-trigger"></div>
+    <div class="admin-menu">
+        <button onclick="document.getElementById('fIn').click()">ІМПОРТ (.json)</button>
+        <input type="file" id="fIn" style="display:none" accept=".json" onchange="importData(event)">
+        <button onclick="localStorage.clear(); location.reload();">RESET</button>
+    </div>
+
+    <header>
+        <h1>ПОГАНА ПІДКАЗКА</h1>
+    </header>
+
+    <main>
+        <div class="grid" id="grid"></div>
+    </main>
+
+    <script>
+        const grid = document.getElementById('grid');
+        const colors = ['default', 'red', 'blue', 'neutral', 'black'];
+
+        function importData(e) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                localStorage.setItem('codeWordsState', ev.target.result);
+                location.reload();
+            };
+            reader.readAsText(e.target.files[0]);
+        }
+
+        function load() {
+            const saved = localStorage.getItem('codeWordsState');
+            if (!saved) {
+                for(let i=0; i<25; i++) grid.innerHTML += '<div class="card"><span>???</span></div>';
+                return;
+            }
+            const state = JSON.parse(saved);
+            grid.innerHTML = '';
+            state.cards.forEach(c => {
+                const card = document.createElement('div');
+                card.className = `card ${colors[c.colorIndex]}`;
+                
+                const span = document.createElement('span');
+                span.textContent = c.word || '';
+                
+                // Якщо слово дуже довге, додатково зменшуємо шрифт
+                if(c.word.length > 8) {
+                    span.style.fontSize = 'clamp(0.5rem, 1.8vh, 1rem)';
+                }
+
+                card.appendChild(span);
+                grid.appendChild(card);
+            });
+        }
+        load();
+    </script>
+</body>
+</html>
